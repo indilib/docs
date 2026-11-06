@@ -66,6 +66,7 @@ enum
     TELESCOPE_CAN_HOME_FIND            = 1 << 14, /** Can the telescope find home position? */
     TELESCOPE_CAN_HOME_SET             = 1 << 15, /** Can the telescope set the current position as the new home position? */
     TELESCOPE_CAN_HOME_GO              = 1 << 16, /** Can the telescope slew to home position? */
+    TELESCOPE_CAN_SET_MOUNT_TYPE       = 1 << 17, /** Can the user select the mount type? */
 } TelescopeCapability;
 ```
 
@@ -87,6 +88,7 @@ enum
 | `TELESCOPE_HAS_PIER_SIDE`         | `TELESCOPE_PIER_SIDE`                                | Call `setPierSide()` in `ReadScopeStatus()` |
 | `TELESCOPE_HAS_PEC`               | `PEC`                                                | Call `setPECState()`                 |
 | `TELESCOPE_CAN_HOME_FIND`, `_SET`, `_GO` | `TELESCOPE_HOME`                              | `ExecuteHomeAction()`                |
+| `TELESCOPE_CAN_SET_MOUNT_TYPE`    | Makes `TELESCOPE_MOUNT_TYPE` writable                | `SetMountType()`                     |
 | `TELESCOPE_CAN_TRACK_SATELLITE`   | `SAT_TLE_TEXT`, `SAT_PASS_WINDOW`, `SAT_TRACKING_STAT` | —                                  |
 
 See [Standard Properties](../drivers/standard-properties.md#telescope-properties) for the elements of each property.
@@ -160,6 +162,9 @@ The base class uses `TrackState` to set the state of `EQUATORIAL_EOD_COORD` (bus
 - `virtual bool updateLocation(double latitude, double longitude, double elevation)`:
   Send the site location to the mount. Longitude is in degrees, 0 to 360, increasing eastward.
 
+- `virtual bool SetMountType(TelescopeMountType type)`:
+  Called when the user selects a different `TELESCOPE_MOUNT_TYPE`. Only used with `TELESCOPE_CAN_SET_MOUNT_TYPE`. The default implementation accepts the type and returns `true`. Override it to send the type to the mount, to reject types the mount cannot use, or to update state that depends on the mount geometry. See [Mount Type](#mount-type).
+
 - `virtual IPState ExecuteHomeAction(TelescopeHomeAction action)`:
   Execute `HOME_FIND`, `HOME_SET`, or `HOME_GO`. Return `IPS_OK` if complete, `IPS_BUSY` if in progress, or `IPS_ALERT` on failure.
 
@@ -169,6 +174,7 @@ The base class uses `TrackState` to set the state of `EQUATORIAL_EOD_COORD` (bus
 - `void setTelescopeConnection(const uint8_t &value)`: Sets the supported connection types.
 - `void NewRaDec(double ra, double dec)`: Reports the current JNow position to clients. Call it from `ReadScopeStatus()`. It only sends an update when the position or state changed.
 - `void setPierSide(TelescopePierSide side)`: Reports `PIER_EAST`, `PIER_WEST`, or `PIER_UNKNOWN`.
+- `void setMountType(TelescopeMountType type)` / `TelescopeMountType getMountType()`: Report or read `MOUNT_ALTAZ`, `MOUNT_EQ_FORK`, or `MOUNT_EQ_GEM`. `setMountType()` only updates `TELESCOPE_MOUNT_TYPE`; it does not call `SetMountType()`.
 - `int AddTrackMode(const char *name, const char *label, bool isDefault)`: Adds a tracking mode. Use the standard names `TRACK_SIDEREAL`, `TRACK_SOLAR`, `TRACK_LUNAR`, and `TRACK_CUSTOM`.
 - `void SetParkDataType(TelescopeParkData type)`: Sets how park positions are stored. See [Parking](#parking).
 - `bool InitPark()`: Loads park data from `~/.indi/ParkData.xml`.
@@ -566,6 +572,13 @@ If the mount supports custom rates, set `TELESCOPE_HAS_TRACK_RATE` and add a `TR
 If the mount reports which side of the pier it is on, set `TELESCOPE_HAS_PIER_SIDE` and call `setPierSide()` from `ReadScopeStatus()`. Clients use the pier side to handle meridian flips.
 
 If the mount does not report it, set `TELESCOPE_HAS_PIER_SIDE_SIMULATION` instead, and the base class calculates the expected pier side from the hour angle.
+
+### Mount Type
+
+Every mount defines `TELESCOPE_MOUNT_TYPE` (`ALTAZ`, `EQ_FORK`, `EQ_GEM`). It defaults to `EQ_GEM`. Clients use it to decide whether meridian flips and field rotation apply.
+
+- If the type is fixed or reported by the mount, call `setMountType()` once you know it, for example in `initProperties()` for an Alt-Az only mount, or after reading the mount's configuration. The property is read-only.
+- If the user selects the type, set `TELESCOPE_CAN_SET_MOUNT_TYPE`. The property becomes writable. When the user changes it, the base class calls `SetMountType()`. If it returns `true`, the new type is kept and saved to the configuration file. If it returns `false`, the previous type is restored. Inside `SetMountType()`, `getMountType()` already returns the requested type.
 
 ### Pulse Guiding
 

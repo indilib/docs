@@ -116,7 +116,7 @@ Telescope standard properties define critical properties for the operation and c
 |                          |        | TELESCOPE_FOCAL_LENGTH       | Telescope focal length, mm                                                                     |
 |                          |        | GUIDER_APERTURE              | Guide telescope aperture, mm                                                                   |
 |                          |        | GUIDER_FOCAL_LENGTH          | Guider telescope focal length, mm                                                              |
-| TELESCOPE_MOUNT_TYPE     | Switch |                              | Mount type (read only)                                                                         |
+| TELESCOPE_MOUNT_TYPE     | Switch |                              | Mount type. Read only, or writable if the user selects the mount type in the driver            |
 |                          |        | ALTAZ                        | Alt-Az mount                                                                                   |
 |                          |        | EQ_FORK                      | Equatorial fork mount                                                                          |
 |                          |        | EQ_GEM                       | German equatorial mount                                                                        |
