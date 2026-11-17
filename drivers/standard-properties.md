@@ -497,31 +497,31 @@ Only the properties for the features and port types a device supports are define
 
 ## Polar Alignment Correction (PAC) Interface Properties
 
-| Name                  | Type   | Values          | Description                             |
-| --------------------- | ------ | --------------- | --------------------------------------- |
-| PAC_POSITION          | Number |                 | Current correction position (read only) |
-|                       |        | POSITION_AZ     | Azimuth, degrees                        |
-|                       |        | POSITION_ALT    | Altitude, degrees                       |
-| PAC_MANUAL_ADJUSTMENT | Number |                 | Move each axis by a relative amount     |
-|                       |        | MANUAL_AZ_STEP  | Azimuth step, degrees                   |
-|                       |        | MANUAL_ALT_STEP | Altitude step, degrees                  |
-| PAC_ABORT_MOTION      | Switch | ABORT           | Abort all motion                        |
-| PAC_SPEED             | Number | PAC_SPEED_VALUE | Motion speed                            |
-| PAC_AZ_REVERSE        | Switch | INDI_ENABLED    | Reverse azimuth motion                  |
-|                       |        | INDI_DISABLED   | Use the default azimuth direction       |
-| PAC_ALT_REVERSE       | Switch | INDI_ENABLED    | Reverse altitude motion                 |
-|                       |        | INDI_DISABLED   | Use the default altitude direction      |
-| PAC_HOME              | Switch | HOME_SET        | Set the current position as home        |
-|                       |        | HOME_GO         | Return to the home position             |
-|                       |        | HOME_RESET      | Reset the home position                 |
-| PAC_SYNC              | Number |                 | Set the current position without moving |
-|                       |        | SYNC_AZ         | Azimuth, degrees                        |
-|                       |        | SYNC_ALT        | Altitude, degrees                       |
-| PAC_BACKLASH_ENABLED  | Switch | INDI_ENABLED    | Enable backlash compensation            |
-|                       |        | INDI_DISABLED   | Disable backlash compensation           |
-| PAC_BACKLASH_STEPS    | Number |                 | Backlash compensation per axis          |
-|                       |        | BACKLASH_AZ     | Azimuth backlash, steps                 |
-|                       |        | BACKLASH_ALT    | Altitude backlash, steps                |
+| Name                  | Type   | Values          | Description                                       |
+| --------------------- | ------ | --------------- | ------------------------------------------------- |
+| PAC_POSITION          | Number |                 | Current correction position (read only)           |
+|                       |        | POSITION_AZ     | Azimuth, degrees                                  |
+|                       |        | POSITION_ALT    | Altitude, degrees                                 |
+| PAC_MANUAL_ADJUSTMENT | Number |                 | Move each axis by a relative amount               |
+|                       |        | MANUAL_AZ_STEP  | Azimuth step, degrees (+ right/East, − left/West) |
+|                       |        | MANUAL_ALT_STEP | Altitude step, degrees (+ up, − down)             |
+| PAC_ABORT_MOTION      | Switch | ABORT           | Abort all motion                                  |
+| PAC_SPEED             | Number | PAC_SPEED_VALUE | Motion speed                                      |
+| PAC_AZ_REVERSE        | Switch | INDI_ENABLED    | Reverse azimuth motion                            |
+|                       |        | INDI_DISABLED   | Use the default azimuth direction                 |
+| PAC_ALT_REVERSE       | Switch | INDI_ENABLED    | Reverse altitude motion                           |
+|                       |        | INDI_DISABLED   | Use the default altitude direction                |
+| PAC_HOME              | Switch | HOME_SET        | Set the current position as home                  |
+|                       |        | HOME_GO         | Return to the home position                       |
+|                       |        | HOME_RESET      | Reset the home position                           |
+| PAC_SYNC              | Number |                 | Set the current position without moving           |
+|                       |        | SYNC_AZ         | Azimuth, degrees                                  |
+|                       |        | SYNC_ALT        | Altitude, degrees                                 |
+| PAC_BACKLASH_ENABLED  | Switch | INDI_ENABLED    | Enable backlash compensation                      |
+|                       |        | INDI_DISABLED   | Disable backlash compensation                     |
+| PAC_BACKLASH_STEPS    | Number |                 | Backlash compensation per axis                    |
+|                       |        | BACKLASH_AZ     | Azimuth backlash, steps                           |
+|                       |        | BACKLASH_ALT    | Altitude backlash, steps                          |
 
 ## IMU Interface Properties
 

@@ -26,12 +26,16 @@ Creating an INDI PAC driver involves four essential aspects:
 
 ### 1. Understand the Sign Convention
 
-The PAC interface uses a specific sign convention for axis movements:
+A step is a move of the polar axis, as seen when facing the celestial pole:
 
 | Axis | Positive direction | Negative direction |
 |------|-------------------|--------------------|
-| Azimuth (`MANUAL_AZ_STEP`) | East | West |
-| Altitude (`MANUAL_ALT_STEP`) | North (increase altitude) | South (decrease altitude) |
+| Azimuth (`MANUAL_AZ_STEP`) | Right (East in the northern hemisphere) | Left (West in the northern hemisphere) |
+| Altitude (`MANUAL_ALT_STEP`) | Up (increase altitude) | Down (decrease altitude) |
+
+Map the positive steps to the direction your vendor's software calls right, East or up. For example, the Avalon UPAS software moves its X axis by a positive amount for East, and the MLAstro RPA moves Right for `AzDi:1` and Up for `AlDi:1`.
+
+**Clients send the correction, not the error.** A polar alignment assistant measures where the polar axis is relative to the pole: a positive azimuth error means the axis is right of (East of) the pole, a positive altitude error that it is too high. To remove the error, the client sends its negative, so an axis that is right of the pole moves left and an axis that is too high moves down. Ekos does this since KStars 3.8.6. Earlier versions sent the error itself, so the first correction moved away from the pole until Ekos detected the error growing and reversed the direction.
 
 ### 2. Set the Capability Flags
 
@@ -65,8 +69,8 @@ The `INDI::PACInterface` base class defines virtual methods that you override to
 
 | Method | Required | Description |
 |--------|----------|-------------|
-| `MoveAZ(double degrees)` | **Yes** | Move the azimuth axis (+East, −West) |
-| `MoveALT(double degrees)` | **Yes** | Move the altitude axis (+North, −South) |
+| `MoveAZ(double degrees)` | **Yes** | Move the azimuth axis (+right/East, −left/West) |
+| `MoveALT(double degrees)` | **Yes** | Move the altitude axis (+up, −down) |
 | `MoveBoth(double azDegrees, double altDegrees)` | **Recommended** | Move both axes in a single coordinated operation (see [Coordinated Dual-Axis Movement](#coordinated-dual-axis-movement)) |
 | `AbortMotion()` | **Yes** | Abort all in-progress axis motion |
 | `SetPACSpeed(uint16_t speed)` | When `PAC_HAS_SPEED` | Set motor speed |
@@ -109,8 +113,8 @@ using PACI = INDI::PACInterface;
 
 | Element | Description |
 |---------|-------------|
-| `MANUAL_AZ_STEP` | Azimuth step in degrees (+East / −West). Writing a non-zero value triggers axis movement. |
-| `MANUAL_ALT_STEP` | Altitude step in degrees (+North / −South). Writing a non-zero value triggers axis movement. |
+| `MANUAL_AZ_STEP` | Azimuth step in degrees (+right/East, −left/West). Writing a non-zero value triggers axis movement. |
+| `MANUAL_ALT_STEP` | Altitude step in degrees (+up, −down). Writing a non-zero value triggers axis movement. |
 
 When **both** elements are non-zero in the same write, `processNumber()` calls `MoveBoth(azStep, altStep)` instead of the individual methods. If only one element is non-zero, `MoveAZ()` or `MoveALT()` is called directly. See [Coordinated Dual-Axis Movement](#coordinated-dual-axis-movement) for details.
 
@@ -167,6 +171,8 @@ Writing to this property calls `SyncAZ()` and `SyncALT()` with the provided valu
 | `BACKLASH_AZ` | Azimuth backlash compensation in motor steps (0–10000) |
 | `BACKLASH_ALT` | Altitude backlash compensation in motor steps (0–10000) |
 
+A driver whose hardware does not work in motor steps may redefine these elements in another unit and label them accordingly. The Avalon UPAS, for example, uses arcminutes, because its GRBL controller works in millimetres.
+
 ## Virtual Methods Reference
 
 ### MoveAZ
@@ -175,7 +181,7 @@ Writing to this property calls `SyncAZ()` and `SyncALT()` with the provided valu
 virtual IPState MoveAZ(double degrees);
 ```
 
-Move the azimuth axis by the given number of degrees. Positive = East, negative = West.
+Move the azimuth axis by the given number of degrees. Positive moves the polar axis right as seen facing the pole (East in the northern hemisphere), negative moves it left.
 
 The default implementation returns `IPS_ALERT`. Drivers must override this.
 
@@ -190,7 +196,7 @@ The default implementation returns `IPS_ALERT`. Drivers must override this.
 virtual IPState MoveALT(double degrees);
 ```
 
-Move the altitude axis by the given number of degrees. Positive = North (increase altitude), negative = South.
+Move the altitude axis by the given number of degrees. Positive raises the polar axis, negative lowers it.
 
 The default implementation returns `IPS_ALERT`. Drivers must override this.
 
@@ -767,6 +773,8 @@ class MyMountWithPAC : public INDI::Telescope, public INDI::PACInterface
 
 ## Asynchronous Movement and State Reporting
 
+A move that needs no motion, for example one below a minimum move the driver enforces, can return `IPS_OK` instead of `IPS_BUSY`. `PAC_MANUAL_ADJUSTMENT` then goes to Ok at once without a Busy state, and clients must treat that as a completed move.
+
 When `MoveAZ()` or `MoveALT()` returns `IPS_BUSY`, the driver is responsible for updating `ManualAdjustmentNP` once motion finishes. A typical pattern using `INDI::Timer::singleShot()`:
 
 ```cpp
@@ -929,6 +937,7 @@ When implementing the PAC interface, follow these best practices:
 - **Handle abort gracefully** — stop all hardware motion immediately and reset `m_MovingAxes` to 0.
 - **Use 4-decimal-place precision** — degree values from PAA tools are typically ±0.001°.
 - **Document sign conventions** in your driver's log messages and user manual.
+- **Skip moves the hardware cannot make usefully** — a move smaller than the backlash or the motor resolution is lost anyway. A configurable minimum (the Avalon UPAS uses `PAC_MIN_MOVE` in arcminutes) avoids running a full backlash cycle for it; return `IPS_OK` when nothing is left to move.
 
 ## Reference Drivers
 
@@ -937,7 +946,7 @@ The following drivers in the INDI source tree implement the PAC interface and ca
 | Driver | Source file | Capabilities | `MoveBoth` override |
 |--------|-------------|--------------|---------------------|
 | PAC Simulator | `drivers/auxiliary/pac_simulator.cpp` | `PAC_HAS_SPEED \| PAC_CAN_REVERSE` | No (uses default) |
-| Avalon UPAS | `drivers/auxiliary/avalon_upas.cpp` | `PAC_HAS_SPEED \| PAC_CAN_REVERSE \| PAC_HAS_POSITION` | Yes — single GRBL `$J=G91G21X…Y…` command |
+| Avalon UPAS | `drivers/auxiliary/avalon_upas.cpp` | `PAC_HAS_SPEED \| PAC_CAN_REVERSE \| PAC_HAS_POSITION \| PAC_HAS_BACKLASH` | Yes — single GRBL `$J=G91G21X…Y…` command; software backlash compensation with a final approach direction per axis |
 | MLAstro RPA | `drivers/auxiliary/mlastro_rpa.cpp` | `PAC_HAS_SPEED \| PAC_CAN_REVERSE \| PAC_HAS_POSITION \| PAC_CAN_HOME \| PAC_HAS_BACKLASH \| PAC_CAN_SYNC` | Yes — chained `AAll:1` command |
 
 ## Conclusion
