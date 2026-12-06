@@ -425,7 +425,10 @@ existing Alpaca-compatible hardware to be controlled through the INDI ecosystem.
 For each of these INDI client drivers, you need to specify the remote Alpaca
 device's host, port, and device number to establish a connection:
 
+- **Alpaca Telescope**: `indi_alpaca_telescope`
 - **Alpaca Camera**: `indi_alpaca_ccd`
+- **Alpaca Focuser**: `indi_alpaca_focuser`
+- **Alpaca Filter Wheel**: `indi_alpaca_filterwheel`
 - **Alpaca Dome**: `indi_alpaca_dome`
 - **Alpaca Safety Monitor**: `indi_weather_safety_alpaca`
 
@@ -467,5 +470,32 @@ via the INDI control panel:
 
 Currently, the following INDI device types are supported for exposure as Alpaca devices:
 
-- Mount
-- Camera
+- Mount (Alpaca `telescope`)
+- Camera (Alpaca `camera`)
+- Focuser (Alpaca `focuser`)
+
+An INDI device is exposed as one Alpaca device for each supported interface its
+driver reports. A mount with a focuser port, such as OnStep, appears as an
+Alpaca `telescope` and an Alpaca `focuser`. Alpaca numbers devices from 0
+within each device type.
+
+**Focusers:**
+Focusers are exposed as Alpaca focusers (IFocuserV3), using the standard INDI
+focuser properties:
+
+| Alpaca | INDI |
+|---|---|
+| `Absolute`, `Position`, `MaxStep` | `ABS_FOCUS_POSITION` (`Position` is not implemented on a relative focuser) |
+| `Move` | `ABS_FOCUS_POSITION`, or on a relative focuser `FOCUS_MOTION` then `REL_FOCUS_POSITION` |
+| `MaxIncrement` | the smaller of the `REL_FOCUS_POSITION` and `ABS_FOCUS_POSITION` maximums |
+| `IsMoving` | true from `Move` until the driver reports the move done or failed |
+| `Halt` | `FOCUS_ABORT_MOTION` |
+| `Temperature` | `FOCUS_TEMPERATURE`, if the driver defines it |
+
+`StepSize` and temperature compensation have no standard INDI property and are
+reported as not implemented. A focuser that moves only by direction and time,
+without steps, cannot be moved through Alpaca.
+
+Setting `Connected` to true connects the INDI device if it is not connected
+yet. Setting it to false does not disconnect the INDI device, which may also be
+serving a mount or other INDI clients such as KStars/Ekos.
